@@ -217,6 +217,16 @@ Getting in: the stock web UI's `http://192.168.100.1/usbdebug.html` enables
 ADB (`POST /ajax {"funcNo":2001}`), which gives a root shell, and
 `adb reboot edl` then enters EDL with no test pads needed.
 
+Some UZ801 v3 boards ship with HiMI "UFI" firmware instead
+(`ro.product.model=UFI`, baseband `HIMI_U01_MODEM_V1.0`, web UI at
+`192.168.100.1` without `usbdebug.html`). There `adb reboot edl` and the
+diag switch only reboot Android, but the stock bootloader enters EDL when
+the reset button is held while plugging the stick in. That route goes away
+once `aboot` is replaced, so take the full backup first. The stock GPT has
+a larger `cache` and an extra `config` partition at the end; `uf896_gpt.py`
+drops `config` along with `cache`, `recovery` and `userdata`, and the
+resulting layout is the same.
+
 Build (no root needed: with `uidmap` installed the rootfs script runs in a
 user namespace):
 

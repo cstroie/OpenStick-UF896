@@ -20,7 +20,7 @@ Changes from stock (all other partitions keep their stock position):
   * system (entry 23) becomes rootfs: 1536 MiB (or --rootfs-size) right
     after persist,
     Linux filesystem type and the fixed PARTUUID used by extlinux.conf
-  * cache, recovery and userdata are dropped
+  * cache, recovery, userdata (and config, on HiMI firmwares) are dropped
   * with --opt, a Linux partition named 'opt' fills the free space between
     boot and persist (the stock system area, ~752 MiB); it is appended as
     the last entry, so existing partition numbers do not change
@@ -49,7 +49,8 @@ LAYOUT = {
     'boot':   (396384, 527455),    # 64 MiB
     'rootfs': (2133088, 5278815),  # 1536 MiB, after persist
 }
-DROP = {'cache', 'recovery', 'userdata'}
+# 'config' only exists on some HiMI "UFI" UZ801 firmwares, inside the rootfs area
+DROP = {'cache', 'recovery', 'userdata', 'config'}
 # stock entries expected at these 1-based indexes (sanity check)
 EXPECT = {2: 'sbl1', 4: 'aboot', 8: 'tz', 9: 'tzbak', 13: 'modemst1',
           14: 'modemst2', 20: 'fsg', 22: 'boot', 23: 'system', 24: 'persist'}
