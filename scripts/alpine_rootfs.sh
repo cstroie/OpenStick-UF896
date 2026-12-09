@@ -165,6 +165,9 @@ awk '
     chown "$uid:$gid" "$p"
     chmod "$mode" "$p"
 done
+# the modes are fixed now: clear apk's "broken files" flag on those packages,
+# otherwise every apk run on the stick reports "N errors" until 'apk fix'
+sed -i '/^f:f$/d' ${CHROOT}/lib/apk/db/installed
 
 # update fstab (the NetworkManager chroot binds are already in it)
 {
