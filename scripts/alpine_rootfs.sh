@@ -14,12 +14,14 @@ export APK_STATIC_URL=https://gitlab.alpinelinux.org/api/v4/projects/5/packages/
 export ROOT_FSUUID=${ROOT_FSUUID=fcb221c5-4c0c-437e-a5d2-e2cd756ee1fc}
 export BOOT_FSUUID=${BOOT_FSUUID=782dc120-6ede-4dd7-b538-a8cdd98ae480}
 export OPT_FSUUID=${OPT_FSUUID=}
-# BOARD selects the kernel DTB: uf896 (default) or uz801 (UZ801 v3)
+# BOARD selects the kernel DTB: uf896 (default), uz801 (UZ801 v3) or
+# uz801-himi (UZ801 v3 with HiMI "UFI" firmware: LEDs on GPIO 71/72/73)
 export BOARD=${BOARD=uf896}
 export USER_NAME=${USER_NAME=user}
 case "${BOARD}" in
 uf896) DTB=msm8916-thwc-uf896 ;;
 uz801) DTB=msm8916-yiming-uz801v3 ;;
+uz801-himi) DTB=msm8916-yiming-uz801v3-himi ;;
 *) echo "ERROR: unknown BOARD=${BOARD}" >&2; exit 1 ;;
 esac
 
