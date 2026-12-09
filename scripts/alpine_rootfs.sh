@@ -65,7 +65,20 @@ apk add \
     wireguard-tools \
     wireguard-tools-wg-quick \
     wireless-regdb \
-    iw
+    iw \
+    chrony \
+    dropbear-scp \
+    dropbear-ssh \
+    lighttpd \
+    lm-sensors \
+    mc \
+    net-snmp \
+    net-snmp-tools \
+    openvpn \
+    rsync \
+    tailscale \
+    tailscale-openrc \
+    unzip
 
 # clear
 rm /etc/fstab
@@ -116,7 +129,10 @@ rc-update add networkmanager-dispatcher default
 rc-update add wpa_supplicant default
 rc-update add syslog boot
 rc-update add klogd boot
-rc-update add ntpd default
+rc-update add chronyd default
+rc-update add lighttpd default
+rc-update add snmpd default
+rc-update add tailscale default
 rc-update add local default
 "
 echo "${USER_NAME} ALL=(ALL:ALL) NOPASSWD: ALL" > ${CHROOT}/etc/sudoers.d/${USER_NAME}
@@ -169,12 +185,13 @@ done
 # otherwise every apk run on the stick reports "N errors" until 'apk fix'
 sed -i '/^f:f$/d' ${CHROOT}/lib/apk/db/installed
 
-# update fstab (the NetworkManager chroot binds are already in it)
+# update fstab (the NetworkManager chroot binds are already in it);
+# commit=600 batches small ext4 writes into one flush every 10 minutes
 {
-    printf 'UUID=%s\t/\text4\tdefaults,noatime\t0 1\n' "${ROOT_FSUUID}"
+    printf 'UUID=%s\t/\text4\tdefaults,noatime,commit=600\t0 1\n' "${ROOT_FSUUID}"
     printf 'UUID=%s\t/boot\text2\tdefaults,noatime\t0 2\n' "${BOOT_FSUUID}"
     [ -z "${OPT_FSUUID}" ] ||
-        printf 'UUID=%s\t/opt\text4\tdefaults,noatime\t0 2\n' "${OPT_FSUUID}"
+        printf 'UUID=%s\t/opt\text4\tdefaults,noatime,commit=600\t0 2\n' "${OPT_FSUUID}"
     echo
     echo '# frequently written directories in RAM'
     echo 'tmpfs\t/tmp\ttmpfs\tnosuid,nodev,mode=1777,size=64M\t0 0'
@@ -184,6 +201,20 @@ sed -i '/^f:f$/d' ${CHROOT}/lib/apk/db/installed
 
 # syslog to a 256 KiB RAM ring buffer only (read with logread)
 sed -i 's/^SYSLOGD_OPTS=.*/SYSLOGD_OPTS="-t -C256"/' ${CHROOT}/etc/conf.d/syslog
+
+# zram swap (128M lz4) and the log dirs lighttpd needs on tmpfs /var/log
+install -m 0755 configs/zram configs/ramfs-setup ${CHROOT}/etc/init.d/
+ln -sf /etc/init.d/zram ${CHROOT}/etc/runlevels/boot/zram
+ln -sf /etc/init.d/ramfs-setup ${CHROOT}/etc/runlevels/boot/ramfs-setup
+
+# chrony replaces busybox ntpd (no command port). tailscale: Alpine's conf.d
+# already disables log upload; log in once on the stick with 'tailscale up'
+echo 'cmdport 0' >> ${CHROOT}/etc/chrony/chrony.conf
+
+# snmpd with LM-SENSORS-MIB from sysfs; the template only answers on localhost
+install -m 0755 configs/lmsensors-pp.awk ${CHROOT}/usr/local/bin/
+install -m 0600 configs/snmpd.conf ${CHROOT}/etc/snmp/snmpd.conf
+sed -i "s/^sysName .*/sysName      ${HOST_NAME}/" ${CHROOT}/etc/snmp/snmpd.conf
 
 # LEDs: heartbeat on red, USB/Wi-Fi traffic on green/blue (run by 'local')
 install -m 0755 configs/leds.start ${CHROOT}/etc/local.d/leds.start
